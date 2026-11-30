@@ -130,7 +130,7 @@
   - [x] Cancel trip (`CANCELLED`, cancel tickets, free bus; refund pendiente: payments) — `ADMIN` `OPERATOR`
 
 - [ ] **Crew**
-  - [ ] Create crew member (document, name, position, license; optional link to user) — `ADMIN`
+  - [x] Create crew member (document, name, position, license; optional link to user) — `ADMIN`
   - [ ] Get crew members (paginated, filter by position, status, name / document) — `ADMIN` `OPERATOR`
   - [ ] Get crew member by id — `ADMIN` `OPERATOR`
   - [ ] Update crew member by id — `ADMIN`
