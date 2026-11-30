@@ -1,6 +1,7 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { CrewService } from './crew.service.js';
 import { CreateCrewMemberDto } from './dto/create-crew-member.dto.js';
+import { FindCrewMembersQueryDto } from './dto/find-crew-members-query.dto.js';
 import { AuthGuard } from '../../identity/auth/common/guards/auth.guard.js';
 import { RoleGuard } from '../../common/guards/role.guard.js';
 import { Roles } from '../../common/decorators/roles-user.decorator.js';
@@ -15,5 +16,12 @@ export class CrewController {
   @Post()
   create(@Body() dto: CreateCrewMemberDto) {
     return this.crewService.create(dto);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR)
+  @Get()
+  findAll(@Query() query: FindCrewMembersQueryDto) {
+    return this.crewService.findAll(query);
   }
 }
