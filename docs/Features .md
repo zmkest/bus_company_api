@@ -132,7 +132,7 @@
 - [ ] **Crew**
   - [x] Create crew member (document, name, position, license; optional link to user) — `ADMIN`
   - [x] Get crew members (paginated, filter by position, status, name / document) — `ADMIN` `OPERATOR`
-  - [ ] Get crew member by id — `ADMIN` `OPERATOR`
+  - [x] Get crew member by id — `ADMIN` `OPERATOR`
   - [ ] Update crew member by id — `ADMIN`
   - [ ] Update crew member status (`ACTIVE`, `INACTIVE`, `SUSPENDED`) — `ADMIN` `OPERATOR`
   - [ ] Delete crew member by id (block if assigned to trips) — `ADMIN`

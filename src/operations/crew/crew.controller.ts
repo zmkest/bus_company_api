@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { CrewService } from './crew.service.js';
 import { CreateCrewMemberDto } from './dto/create-crew-member.dto.js';
 import { FindCrewMembersQueryDto } from './dto/find-crew-members-query.dto.js';
@@ -23,5 +23,12 @@ export class CrewController {
   @Get()
   findAll(@Query() query: FindCrewMembersQueryDto) {
     return this.crewService.findAll(query);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR)
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.crewService.findOne(id);
   }
 }
