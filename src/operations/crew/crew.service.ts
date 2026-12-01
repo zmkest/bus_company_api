@@ -61,6 +61,12 @@ export class CrewService {
     return paginate(items, total, page, limit);
   }
 
+  async findOne(id: number) {
+    const crew = await this.prisma.crewMember.findUnique({ where: { id } });
+    if (!crew) throw new NotFoundException('El tripulante no existe');
+    return crew;
+  }
+
   private async validateUserLink(userId: number) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
