@@ -9,6 +9,7 @@ import { Prisma, UserRole } from '../../generated/prisma/client.js';
 import { paginate } from '../../common/interfaces/paginated.js';
 import { CreateCrewMemberDto } from './dto/create-crew-member.dto.js';
 import { FindCrewMembersQueryDto } from './dto/find-crew-members-query.dto.js';
+import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 
 @Injectable()
 export class CrewService {
@@ -65,6 +66,14 @@ export class CrewService {
     const crew = await this.prisma.crewMember.findUnique({ where: { id } });
     if (!crew) throw new NotFoundException('El tripulante no existe');
     return crew;
+  }
+
+  async update(id: number, dto: UpdateCrewMemberDto) {
+    await this.findOne(id);
+    return await this.prisma.crewMember.update({
+      where: { id },
+      data: dto,
+    });
   }
 
   private async validateUserLink(userId: number) {
