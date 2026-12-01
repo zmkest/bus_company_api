@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { CrewService } from './crew.service.js';
 import { CreateCrewMemberDto } from './dto/create-crew-member.dto.js';
 import { FindCrewMembersQueryDto } from './dto/find-crew-members-query.dto.js';
@@ -6,10 +16,11 @@ import { AuthGuard } from '../../identity/auth/common/guards/auth.guard.js';
 import { RoleGuard } from '../../common/guards/role.guard.js';
 import { Roles } from '../../common/decorators/roles-user.decorator.js';
 import { UserRole } from '../../generated/prisma/enums.js';
+import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 
 @Controller('crew')
 export class CrewController {
-  constructor(private readonly crewService: CrewService) {}
+  constructor(private readonly crewService: CrewService) { }
 
   @UseGuards(AuthGuard, RoleGuard)
   @Roles(UserRole.ADMIN)
@@ -30,5 +41,12 @@ export class CrewController {
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.crewService.findOne(id);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN)
+  @Patch(':id')
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCrewMemberDto) {
+    return this.crewService.update(id, dto);
   }
 }
