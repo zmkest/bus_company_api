@@ -20,7 +20,7 @@ import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 
 @Controller('crew')
 export class CrewController {
-  constructor(private readonly crewService: CrewService) { }
+  constructor(private readonly crewService: CrewService) {}
 
   @UseGuards(AuthGuard, RoleGuard)
   @Roles(UserRole.ADMIN)
