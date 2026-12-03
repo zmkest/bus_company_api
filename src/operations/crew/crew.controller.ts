@@ -40,6 +40,13 @@ export class CrewController {
 
   @UseGuards(AuthGuard, RoleGuard)
   @Roles(UserRole.ADMIN, UserRole.OPERATOR)
+  @Get('expired-licenses')
+  findExpiredLicenses(@Query() query: FindCrewMembersQueryDto) {
+    return this.crewService.findExpiredLicenses(query);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR)
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.crewService.findOne(id);
