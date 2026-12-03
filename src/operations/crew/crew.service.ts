@@ -170,6 +170,36 @@ export class CrewService {
     );
   }
 
+  async delete(id: number) {
+    await this.findOne(id);
+
+    const assignments = await this.prisma.tripCrew.count({
+      where: { crewMemberId: id },
+    });
+
+    if (assignments > 0) {
+      throw new ConflictException(
+        'El tripulante tiene viajes asociados. Cámbiale el estado a INACTIVE en lugar de eliminarlo',
+      );
+    }
+
+    try {
+      return await this.prisma.crewMember.delete({ where: { id } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError) {
+        if (e.code === 'P2003') {
+          throw new ConflictException(
+            'El tripulante fue asignado a un viaje; no se puede eliminar',
+          );
+        }
+        if (e.code === 'P2025') {
+          throw new NotFoundException('El tripulante ya no existe');
+        }
+      }
+      throw e;
+    }
+  }
+
   private async validateUserLink(userId: number) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
