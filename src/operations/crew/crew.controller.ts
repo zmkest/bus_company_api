@@ -17,6 +17,7 @@ import { RoleGuard } from '../../common/guards/role.guard.js';
 import { Roles } from '../../common/decorators/roles-user.decorator.js';
 import { UserRole } from '../../generated/prisma/enums.js';
 import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
+import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
 
 @Controller('crew')
 export class CrewController {
@@ -48,5 +49,12 @@ export class CrewController {
   @Patch(':id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCrewMemberDto) {
     return this.crewService.update(id, dto);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR)
+  @Patch(':id/status')
+  updateStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateStatusCrewDto) {
+    return this.crewService.updateStatus(id, dto);
   }
 }
