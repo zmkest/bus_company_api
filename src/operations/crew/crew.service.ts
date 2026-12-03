@@ -17,13 +17,20 @@ import { CreateCrewMemberDto } from './dto/create-crew-member.dto.js';
 import { FindCrewMembersQueryDto } from './dto/find-crew-members-query.dto.js';
 import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
+import { validateLicense } from './rules/crew.rules.js';
 
 @Injectable()
 export class CrewService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateCrewMemberDto) {
-    const { document, userId } = dto;
+    const { document, userId, licenseExpiresAt, licenseNumber, position } = dto;
+
+    validateLicense({
+      role: position,
+      licenseNumber: licenseNumber ?? null,
+      licenseExpiresAt: licenseExpiresAt ?? null,
+    });
 
     const existing = await this.prisma.crewMember.findUnique({ where: { document } });
     if (existing) {
@@ -76,7 +83,24 @@ export class CrewService {
   }
 
   async update(id: number, dto: UpdateCrewMemberDto) {
-    await this.findOne(id);
+    const { position, licenseNumber, licenseExpiresAt } = dto;
+    const crew = await this.findOne(id);
+
+    const updatePosition = position ?? crew.position;
+    const updateLicenseNumber = licenseNumber ?? crew.licenseNumber;
+    const updateLicenseExpiresAt = licenseExpiresAt ?? crew.licenseExpiresAt;
+
+    if (
+      updatePosition === CrewPosition.DRIVER &&
+      (position !== undefined || licenseNumber !== undefined || licenseExpiresAt !== undefined)
+    ) {
+      validateLicense({
+        role: updatePosition,
+        licenseNumber: updateLicenseNumber,
+        licenseExpiresAt: updateLicenseExpiresAt,
+      });
+    }
+
     return await this.prisma.crewMember.update({
       where: { id },
       data: dto,

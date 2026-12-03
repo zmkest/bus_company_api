@@ -136,7 +136,7 @@
   - [x] Update crew member by id — `ADMIN`
   - [x] Update crew member status (`ACTIVE`, `INACTIVE`, `SUSPENDED`) — `ADMIN` `OPERATOR`
   - [x] Delete crew member by id (block if assigned to trips) — `ADMIN`
-  - [ ] Validate license for `DRIVER` (number required and not expired) — `System`
+  - [x] Validate license for `DRIVER` (number required and not expired) — `System`
   - [ ] Get crew members with licenses expiring soon (alert, e.g. 30 days) — `ADMIN` `OPERATOR`
   - [ ] Get available crew members for a date range — `ADMIN` `OPERATOR`
   - [ ] **Trip crew assignment**
