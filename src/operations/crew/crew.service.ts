@@ -224,6 +224,54 @@ export class CrewService {
     }
   }
 
+  async findExpiredLicenses(query: FindCrewMembersQueryDto) {
+    const { search, position, status, sortBy, order, page, limit } = query;
+    const date = new Date();
+    date.setDate(date.getDate() + 30);
+
+    const where: Prisma.CrewMemberWhereInput = {
+      ...(position && { position }),
+      ...(status && { status }),
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { document: { contains: search } },
+        ],
+      }),
+      licenseExpiresAt: { lt: date },
+    };
+
+    const orderBy: Prisma.CrewMemberOrderByWithRelationInput[] = [
+      { [sortBy]: order },
+      { id: order },
+    ];
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.crewMember.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.crewMember.count({ where }),
+    ]);
+
+    const expiredItems = items.map((crew) => ({
+      document: crew.document,
+      name: crew.name,
+      licenseNumber: crew.licenseNumber,
+      licenseExpiresAt: crew.licenseExpiresAt,
+      status: crew.status,
+      expired: crew.licenseExpiresAt ? crew.licenseExpiresAt < new Date() : false,
+      daysUntilExpiration: crew.licenseExpiresAt
+        ? Math.ceil(
+            (crew.licenseExpiresAt.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24),
+          )
+        : null,
+    }));
+    return paginate(expiredItems, total, page, limit);
+  }
+
   private async validateUserLink(userId: number) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
