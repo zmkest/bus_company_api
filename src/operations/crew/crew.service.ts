@@ -5,11 +5,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { Prisma, UserRole } from '../../generated/prisma/client.js';
+import {
+  CrewPosition,
+  CrewStatus,
+  Prisma,
+  TripStatus,
+  UserRole,
+} from '../../generated/prisma/client.js';
 import { paginate } from '../../common/interfaces/paginated.js';
 import { CreateCrewMemberDto } from './dto/create-crew-member.dto.js';
 import { FindCrewMembersQueryDto } from './dto/find-crew-members-query.dto.js';
 import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
+import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
 
 @Injectable()
 export class CrewService {
@@ -74,6 +81,93 @@ export class CrewService {
       where: { id },
       data: dto,
     });
+  }
+
+  async updateStatus(id: number, dto: UpdateStatusCrewDto) {
+    const { status } = dto;
+    const crew = await this.findOne(id);
+
+    if (crew.status === status) {
+      throw new BadRequestException(`El tripulante ya tiene el estado ${status}`);
+    }
+
+    // Reactivar o cambios sin impacto en viajes
+    if (status === CrewStatus.ACTIVE) {
+      return this.prisma.crewMember.update({ where: { id }, data: { status } });
+    }
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        // 1. Bloqueo por viaje en curso
+        const inProgress = await tx.tripCrew.findMany({
+          where: { crewMemberId: id, trip: { status: TripStatus.IN_PROGRESS } },
+          select: { tripId: true },
+        });
+
+        if (inProgress.length > 0) {
+          throw new ConflictException(
+            'El tripulante tiene un viaje en curso y no se puede cambiar su estado',
+          );
+        }
+
+        // 2. Viajes programados donde está asignado
+        const scheduled = await tx.tripCrew.findMany({
+          where: { crewMemberId: id, trip: { status: TripStatus.SCHEDULED } },
+          select: { tripId: true },
+        });
+        const tripIds = scheduled.map((s) => s.tripId);
+
+        // 3. Desasignar + cambiar estado (atómico)
+        await tx.tripCrew.deleteMany({
+          where: { crewMemberId: id, tripId: { in: tripIds } },
+        });
+
+        const updated = await tx.crewMember.update({
+          where: { id },
+          data: { status },
+        });
+
+        // 4. Estado final de esos viajes
+        const trips = await tx.trip.findMany({
+          where: { id: { in: tripIds } },
+          select: {
+            id: true,
+            scheduledDeparture: true,
+            route: {
+              select: {
+                origin: { select: { name: true } },
+                destination: { select: { name: true } },
+              },
+            },
+            crew: {
+              select: { crewMember: { select: { position: true, status: true } } },
+            },
+          },
+        });
+
+        const unassignedTrips = trips.map((t) => ({
+          tripId: t.id,
+          scheduledDeparture: t.scheduledDeparture,
+          route: `${t.route.origin.name} → ${t.route.destination.name}`,
+          needsReplacement:
+            crew.position === CrewPosition.DRIVER &&
+            !t.crew.some(
+              (c) =>
+                c.crewMember.position === CrewPosition.DRIVER &&
+                c.crewMember.status === CrewStatus.ACTIVE,
+            ),
+        }));
+
+        return {
+          crew: updated,
+          summary: {
+            totalUnassigned: unassignedTrips.length,
+            totalNeedingReplacement: unassignedTrips.filter((t) => t.needsReplacement).length,
+          },
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   private async validateUserLink(userId: number) {
