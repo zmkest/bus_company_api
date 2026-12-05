@@ -20,6 +20,7 @@ import { UserRole } from '../../generated/prisma/enums.js';
 import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
 import { FindAvailableCrewMembersQueryDto } from './dto/find-available-crew-query.dto.js';
+import { AssignCrewToTripDto } from './dto/assign-crew-to-trip.dto.js';
 
 @Controller('crew')
 export class CrewController {
@@ -30,6 +31,13 @@ export class CrewController {
   @Post()
   create(@Body() dto: CreateCrewMemberDto) {
     return this.crewService.create(dto);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR)
+  @Post('assign-to-trip')
+  assignToTrip(@Body() dto: AssignCrewToTripDto) {
+    return this.crewService.assignToTrip(dto);
   }
 
   @UseGuards(AuthGuard, RoleGuard)
