@@ -18,6 +18,7 @@ import { FindCrewMembersQueryDto } from './dto/find-crew-members-query.dto.js';
 import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
 import { validateLicense } from './rules/crew.rules.js';
+import { FindAvailableCrewMembersQueryDto } from './dto/find-available-crew-query.dto.js';
 
 @Injectable()
 export class CrewService {
@@ -270,6 +271,48 @@ export class CrewService {
         : null,
     }));
     return paginate(expiredItems, total, page, limit);
+  }
+
+  async findAvailableCrewMembers(query: FindAvailableCrewMembersQueryDto) {
+    const { limit, page, order, sortBy, startDate, endDate, position } = query;
+
+    const where: Prisma.CrewMemberWhereInput = {
+      status: CrewStatus.ACTIVE,
+      ...(position && { position }),
+      AND: [
+        {
+          OR: [{ position: CrewPosition.ASSISTANT }, { licenseExpiresAt: { gte: endDate } }],
+        },
+        {
+          trips: {
+            none: {
+              trip: {
+                status: { not: TripStatus.CANCELLED },
+                scheduledDeparture: { lt: endDate },
+                scheduledArrival: { gt: startDate },
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const orderBy: Prisma.CrewMemberOrderByWithRelationInput[] = [
+      { [sortBy]: order },
+      { id: order },
+    ];
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.crewMember.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.crewMember.count({ where }),
+    ]);
+
+    return paginate(items, total, page, limit);
   }
 
   private async validateUserLink(userId: number) {

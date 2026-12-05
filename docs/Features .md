@@ -138,7 +138,7 @@
   - [x] Delete crew member by id (block if assigned to trips) — `ADMIN`
   - [x] Validate license for `DRIVER` (number required and not expired) — `System`
   - [x] Get crew members with licenses expiring soon (alert, e.g. 30 days) — `ADMIN` `OPERATOR`
-  - [ ] Get available crew members for a date range — `ADMIN` `OPERATOR`
+  - [x] Get available crew members for a date range — `ADMIN` `OPERATOR`
   - [ ] **Trip crew assignment**
     - [ ] Assign crew to trip (at least 1 `DRIVER`, only `ACTIVE`, no overlapping trips) — `ADMIN` `OPERATOR`
     - [ ] Remove crew from trip (only if trip is `SCHEDULED`) — `ADMIN` `OPERATOR`

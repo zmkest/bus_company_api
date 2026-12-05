@@ -19,6 +19,7 @@ import { Roles } from '../../common/decorators/roles-user.decorator.js';
 import { UserRole } from '../../generated/prisma/enums.js';
 import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
+import { FindAvailableCrewMembersQueryDto } from './dto/find-available-crew-query.dto.js';
 
 @Controller('crew')
 export class CrewController {
@@ -43,6 +44,13 @@ export class CrewController {
   @Get('expired-licenses')
   findExpiredLicenses(@Query() query: FindCrewMembersQueryDto) {
     return this.crewService.findExpiredLicenses(query);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR)
+  @Get('available-members')
+  findAvailableCrewMembers(@Query() query: FindAvailableCrewMembersQueryDto) {
+    return this.crewService.findAvailableCrewMembers(query);
   }
 
   @UseGuards(AuthGuard, RoleGuard)
