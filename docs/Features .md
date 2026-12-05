@@ -140,7 +140,7 @@
   - [x] Get crew members with licenses expiring soon (alert, e.g. 30 days) — `ADMIN` `OPERATOR`
   - [x] Get available crew members for a date range — `ADMIN` `OPERATOR`
   - [ ] **Trip crew assignment**
-    - [ ] Assign crew to trip (at least 1 `DRIVER`, only `ACTIVE`, no overlapping trips) — `ADMIN` `OPERATOR`
+    - [x] Assign crew to trip (at least 1 `DRIVER`, only `ACTIVE`, no overlapping trips) — `ADMIN` `OPERATOR`
     - [ ] Remove crew from trip (only if trip is `SCHEDULED`) — `ADMIN` `OPERATOR`
     - [ ] Get crew of a trip — `ADMIN` `OPERATOR` `DRIVER (own)`
     - [ ] Get trip history by crew member — `ADMIN` `OPERATOR`

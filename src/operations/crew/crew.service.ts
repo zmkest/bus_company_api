@@ -19,6 +19,7 @@ import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
 import { validateLicense } from './rules/crew.rules.js';
 import { FindAvailableCrewMembersQueryDto } from './dto/find-available-crew-query.dto.js';
+import { AssignCrewToTripDto } from './dto/assign-crew-to-trip.dto.js';
 
 @Injectable()
 export class CrewService {
@@ -313,6 +314,76 @@ export class CrewService {
     ]);
 
     return paginate(items, total, page, limit);
+  }
+
+  // TRIP CREW ASSIGNMENT
+  async assignToTrip(dto: AssignCrewToTripDto) {
+    const { tripId, crewMemberIds } = dto;
+    return await this.prisma.$transaction(async (tx) => {
+      const trip = await tx.trip.findUnique({ where: { id: tripId } });
+      if (!trip) throw new NotFoundException('Viaje no encontrado');
+
+      if (trip.status !== TripStatus.SCHEDULED) {
+        throw new BadRequestException('Solo se puede asignar a viajes programados');
+      }
+
+      const members = await tx.crewMember.findMany({
+        where: { id: { in: crewMemberIds } },
+      });
+
+      if (members.length !== crewMemberIds.length) {
+        throw new NotFoundException('Uno o más tripulantes no existen');
+      }
+
+      const notActive = members.filter((m) => m.status !== CrewStatus.ACTIVE);
+      if (notActive.length) {
+        throw new BadRequestException(
+          `Tripulantes no activos: ${notActive.map((m) => m.id).join(', ')}`,
+        );
+      }
+
+      const drivers = members.filter((m) => m.position === CrewPosition.DRIVER);
+      if (!drivers.length) {
+        throw new BadRequestException('Debe asignarse al menos un conductor');
+      }
+
+      const expiredDriver = drivers.find(
+        (d) => !d.licenseExpiresAt || d.licenseExpiresAt < trip.estimatedArrival,
+      );
+      if (expiredDriver) {
+        throw new BadRequestException(
+          `Conductor ${expiredDriver.id} sin licencia vigente para este viaje`,
+        );
+      }
+
+      const conflicts = await tx.tripCrew.findMany({
+        where: {
+          crewMemberId: { in: crewMemberIds },
+          tripId: { not: tripId },
+          trip: {
+            status: { not: TripStatus.CANCELLED },
+            scheduledDeparture: { lt: trip.estimatedArrival },
+            estimatedArrival: { gt: trip.scheduledDeparture },
+          },
+        },
+        select: { crewMemberId: true, tripId: true },
+      });
+
+      if (conflicts.length) {
+        throw new ConflictException('Tripulantes con viajes solapados');
+      }
+
+      const data = crewMemberIds.map((crew) => ({ tripId: tripId, crewMemberId: crew }));
+      await tx.tripCrew.createMany({
+        data,
+        skipDuplicates: true,
+      });
+
+      return tx.trip.findUnique({
+        where: { id: tripId },
+        include: { crew: { include: { crewMember: true } } },
+      });
+    });
   }
 
   private async validateUserLink(userId: number) {
