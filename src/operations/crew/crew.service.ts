@@ -20,6 +20,7 @@ import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
 import { validateLicense } from './rules/crew.rules.js';
 import { FindAvailableCrewMembersQueryDto } from './dto/find-available-crew-query.dto.js';
 import { AssignCrewToTripDto } from './dto/assign-crew-to-trip.dto.js';
+import { FindTripHistoryQueryDto } from './dto/find-trip-history-query.dto.js';
 
 @Injectable()
 export class CrewService {
@@ -429,6 +430,73 @@ export class CrewService {
     });
     if (!trip) throw new NotFoundException('El viaje no existe');
     return trip.crew.map((c) => c.crewMember);
+  }
+
+  async findTripHistoryByCrewMember(id: number, query: FindTripHistoryQueryDto) {
+    const { limit, page, order, sortBy, status } = query;
+    const where: Prisma.TripWhereInput = {
+      ...(status && { status }),
+      crew: {
+        some: {
+          crewMemberId: id,
+        },
+      },
+    };
+
+    const select = {
+      id: true,
+      scheduledDeparture: true,
+      estimatedArrival: true,
+      price: true,
+      status: true,
+      durationMinutes: true,
+      bus: {
+        select: {
+          model: true,
+          plate: true,
+          year: true,
+        },
+      },
+      route: {
+        select: {
+          origin: {
+            select: {
+              name: true,
+              city: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+          destination: {
+            select: {
+              name: true,
+              city: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    } satisfies Prisma.TripSelect;
+
+    const orderBy: Prisma.TripOrderByWithRelationInput[] = [{ [sortBy]: order }, { id: order }];
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.trip.findMany({
+        where,
+        orderBy,
+        take: limit,
+        skip: (page - 1) * limit,
+        select,
+      }),
+      this.prisma.trip.count({ where }),
+    ]);
+
+    return paginate(items, total, page, limit);
   }
 
   private async validateUserLink(userId: number) {
