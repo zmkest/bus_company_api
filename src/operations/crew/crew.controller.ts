@@ -21,6 +21,8 @@ import { UpdateCrewMemberDto } from './dto/update-crew.dto.js';
 import { UpdateStatusCrewDto } from './dto/update-crew-status.dto.js';
 import { FindAvailableCrewMembersQueryDto } from './dto/find-available-crew-query.dto.js';
 import { AssignCrewToTripDto } from './dto/assign-crew-to-trip.dto.js';
+import { CurrentUserId } from '../../common/decorators/current-user.decorator.js';
+import { CurrentUserRole } from '../../common/decorators/current-user-role.decorator.js';
 
 @Controller('crew')
 export class CrewController {
@@ -59,6 +61,17 @@ export class CrewController {
   @Get('available-members')
   findAvailableCrewMembers(@Query() query: FindAvailableCrewMembersQueryDto) {
     return this.crewService.findAvailableCrewMembers(query);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR, UserRole.DRIVER)
+  @Get('trip/:id')
+  findCrewOfATrip(
+    @Param('id', ParseIntPipe) tripId: number,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    return this.crewService.findCrewOfATrip(tripId, { id: userId, role });
   }
 
   @UseGuards(AuthGuard, RoleGuard)
