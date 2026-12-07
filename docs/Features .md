@@ -142,7 +142,7 @@
   - [ ] **Trip crew assignment**
     - [x] Assign crew to trip (at least 1 `DRIVER`, only `ACTIVE`, no overlapping trips) — `ADMIN` `OPERATOR`
     - [x] Remove crew from trip (only if trip is `SCHEDULED`) — `ADMIN` `OPERATOR`
-    - [ ] Get crew of a trip — `ADMIN` `OPERATOR` `DRIVER (own)`
+    - [x] Get crew of a trip — `ADMIN` `OPERATOR` `DRIVER (own)`
     - [ ] Get trip history by crew member — `ADMIN` `OPERATOR`
 
 - [ ] **Passengers**

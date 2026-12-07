@@ -404,6 +404,33 @@ export class CrewService {
     });
   }
 
+  async findCrewOfATrip(tripId: number, user: { id: number; role: UserRole }) {
+    const isPrivileged = user.role === UserRole.ADMIN || user.role === UserRole.OPERATOR;
+    const trip = await this.prisma.trip.findFirst({
+      where: {
+        id: tripId,
+        ...(!isPrivileged && {
+          crew: {
+            some: {
+              crewMember: { userId: user.id, position: CrewPosition.DRIVER },
+            },
+          },
+        }),
+      },
+      select: {
+        crew: {
+          select: {
+            crewMember: {
+              select: { id: true, name: true, document: true, position: true, status: true },
+            },
+          },
+        },
+      },
+    });
+    if (!trip) throw new NotFoundException('El viaje no existe');
+    return trip.crew.map((c) => c.crewMember);
+  }
+
   private async validateUserLink(userId: number) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
