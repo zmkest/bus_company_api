@@ -129,7 +129,7 @@
   - [x] Get my assigned trips — `DRIVER`
   - [x] Cancel trip (`CANCELLED`, cancel tickets, free bus; refund pendiente: payments) — `ADMIN` `OPERATOR`
 
-- [ ] **Crew**
+- [x] **Crew**
   - [x] Create crew member (document, name, position, license; optional link to user) — `ADMIN`
   - [x] Get crew members (paginated, filter by position, status, name / document) — `ADMIN` `OPERATOR`
   - [x] Get crew member by id — `ADMIN` `OPERATOR`
@@ -139,11 +139,11 @@
   - [x] Validate license for `DRIVER` (number required and not expired) — `System`
   - [x] Get crew members with licenses expiring soon (alert, e.g. 30 days) — `ADMIN` `OPERATOR`
   - [x] Get available crew members for a date range — `ADMIN` `OPERATOR`
-  - [ ] **Trip crew assignment**
+  - [x] **Trip crew assignment**
     - [x] Assign crew to trip (at least 1 `DRIVER`, only `ACTIVE`, no overlapping trips) — `ADMIN` `OPERATOR`
     - [x] Remove crew from trip (only if trip is `SCHEDULED`) — `ADMIN` `OPERATOR`
     - [x] Get crew of a trip — `ADMIN` `OPERATOR` `DRIVER (own)`
-    - [ ] Get trip history by crew member — `ADMIN` `OPERATOR`
+    - [x] Get trip history by crew member — `ADMIN` `OPERATOR`
 
 - [ ] **Passengers**
   - [ ] Create passenger (document, name, email, phone) — `ADMIN` `SELLER`

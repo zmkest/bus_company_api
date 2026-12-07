@@ -23,6 +23,7 @@ import { FindAvailableCrewMembersQueryDto } from './dto/find-available-crew-quer
 import { AssignCrewToTripDto } from './dto/assign-crew-to-trip.dto.js';
 import { CurrentUserId } from '../../common/decorators/current-user.decorator.js';
 import { CurrentUserRole } from '../../common/decorators/current-user-role.decorator.js';
+import { FindTripHistoryQueryDto } from './dto/find-trip-history-query.dto.js';
 
 @Controller('crew')
 export class CrewController {
@@ -79,6 +80,16 @@ export class CrewController {
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.crewService.findOne(id);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR)
+  @Get(':id/trip-history')
+  findTripHistoryByCrewMember(
+    @Param('id', ParseIntPipe) id: number,
+    @Query() query: FindTripHistoryQueryDto,
+  ) {
+    return this.crewService.findTripHistoryByCrewMember(id, query);
   }
 
   @UseGuards(AuthGuard, RoleGuard)
