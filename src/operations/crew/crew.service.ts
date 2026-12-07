@@ -386,6 +386,24 @@ export class CrewService {
     });
   }
 
+  async deleteFromTrip(crewMemberId: number, tripId: number) {
+    return this.prisma.$transaction(async (tx) => {
+      const trips = await tx.$queryRaw<{ id: number; status: TripStatus }[]>`
+      SELECT id, status FROM "Trip" WHERE id = ${tripId} FOR UPDATE`;
+      const trip = trips[0];
+
+      if (!trip) throw new NotFoundException('El viaje no existe');
+      if (trip.status !== TripStatus.SCHEDULED) {
+        throw new ConflictException(`No se puede modificar un viaje en estado ${trip.status}`);
+      }
+
+      const { count } = await tx.tripCrew.deleteMany({ where: { tripId, crewMemberId } });
+      if (count === 0) throw new NotFoundException('El tripulante no está asignado a este viaje');
+
+      return `El tripulante #${crewMemberId} ha sido eliminado del viaje #${tripId}`;
+    });
+  }
+
   private async validateUserLink(userId: number) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
