@@ -88,4 +88,14 @@ export class CrewController {
   delete(@Param('id', ParseIntPipe) id: number) {
     return this.crewService.delete(id);
   }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR)
+  @Delete(':id/trip/:tripId')
+  deleteFromTrip(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('tripId', ParseIntPipe) tripId: number,
+  ) {
+    return this.crewService.deleteFromTrip(id, tripId);
+  }
 }
