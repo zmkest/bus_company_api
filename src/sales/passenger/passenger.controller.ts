@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -48,5 +49,12 @@ export class PassengerController {
   @Patch(':id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePassengerDto) {
     return this.passengerService.update(id, dto);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN)
+  @Delete(':id')
+  delete(@Param('id', ParseIntPipe) id: number) {
+    return this.passengerService.delete(id);
   }
 }
