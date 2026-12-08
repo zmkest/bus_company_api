@@ -11,6 +11,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { NetworkModule } from './network/network.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { OperationsModule } from './operations/operations.module.js';
+import { SalesModule } from './sales/sales.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { OperationsModule } from './operations/operations.module.js';
     NetworkModule,
     SeedModule,
     OperationsModule,
+    SalesModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
