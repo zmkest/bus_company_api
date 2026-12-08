@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { PassengerService } from './passenger.service.js';
 import { AuthGuard } from '../../identity/auth/common/guards/auth.guard.js';
 import { RoleGuard } from '../../common/guards/role.guard.js';
@@ -6,6 +16,7 @@ import { Roles } from '../../common/decorators/roles-user.decorator.js';
 import { UserRole } from '../../generated/prisma/enums.js';
 import { CreatePassengerDto } from './dto/create-passenger.dto.js';
 import { FindPassQueryDto } from './dto/find-pass-query.dto.js';
+import { UpdatePassengerDto } from './dto/update-passenger.dto.js';
 
 @Controller('passenger')
 export class PassengerController {
@@ -30,5 +41,12 @@ export class PassengerController {
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.passengerService.findOne(id);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER)
+  @Patch(':id')
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePassengerDto) {
+    return this.passengerService.update(id, dto);
   }
 }
