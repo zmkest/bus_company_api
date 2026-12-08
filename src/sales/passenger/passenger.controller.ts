@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { PassengerService } from './passenger.service.js';
 import { AuthGuard } from '../../identity/auth/common/guards/auth.guard.js';
 import { RoleGuard } from '../../common/guards/role.guard.js';
@@ -23,5 +23,12 @@ export class PassengerController {
   @Get()
   findAll(@Query() query: FindPassQueryDto) {
     return this.passengerService.findAll(query);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER)
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.passengerService.findOne(id);
   }
 }

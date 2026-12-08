@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreatePassengerDto } from './dto/create-passenger.dto.js';
 import { FindPassQueryDto } from './dto/find-pass-query.dto.js';
@@ -49,5 +49,15 @@ export class PassengerService {
       this.prisma.passenger.count({ where }),
     ]);
     return paginate(items, total, page, limit);
+  }
+
+  async findOne(id: number) {
+    const pass = await this.prisma.passenger.findFirst({
+      where: { id },
+    });
+
+    if (!pass) throw new NotFoundException(`El pasajero con el id #${id} no existe`);
+
+    return pass;
   }
 }
