@@ -147,7 +147,7 @@
 
 - [ ] **Passengers**
   - [x] Create passenger (document, name, email, phone) — `ADMIN` `SELLER`
-  - [ ] Find or create passenger by document (used on ticket sale) — `System`
+  - [x] Find or create passenger by document (used on ticket sale) — `System`
   - [ ] Get passengers (paginated, filter by name / document) — `ADMIN` `SELLER`
   - [ ] Get passenger by id — `ADMIN` `SELLER`
   - [ ] Update passenger by id — `ADMIN` `SELLER`

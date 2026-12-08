@@ -9,4 +9,13 @@ export class PassengerService {
   async create(dto: CreatePassengerDto) {
     return this.prisma.passenger.create({ data: dto });
   }
+
+  // used on ticket sale
+  async findOrCreate(dto: CreatePassengerDto) {
+    return this.prisma.passenger.upsert({
+      where: { document: dto.document },
+      update: {},
+      create: dto,
+    });
+  }
 }
