@@ -151,7 +151,7 @@
   - [x] Get passengers (paginated, filter by name / document) — `ADMIN` `SELLER`
   - [x] Get passenger by id — `ADMIN` `SELLER`
   - [x] Update passenger by id — `ADMIN` `SELLER`
-  - [ ] Delete passenger by id (block if has tickets) — `ADMIN`
+  - [x] Delete passenger by id (block if has tickets) — `ADMIN`
   - [ ] Get passenger travel history (tickets) — `ADMIN` `SELLER`
   - [ ] Get my profile and my tickets — `PASSENGER`
 

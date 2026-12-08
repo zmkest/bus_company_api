@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreatePassengerDto } from './dto/create-passenger.dto.js';
 import { FindPassQueryDto } from './dto/find-pass-query.dto.js';
@@ -67,6 +67,27 @@ export class PassengerService {
     return this.prisma.passenger.update({
       where: { id },
       data: dto,
+    });
+  }
+
+  async delete(id: number) {
+    return this.prisma.$transaction(async (tx) => {
+      const pass = await tx.$queryRaw<{ id: number }[]>`
+            SELECT id FROM "Passenger" WHERE id = ${id} FOR UPDATE`;
+      if (pass.length === 0) throw new NotFoundException('El pasajero no existe');
+
+      const ticketsCount = await tx.ticket.count({
+        where: { passengerId: id },
+      });
+      if (ticketsCount > 0) {
+        throw new BadRequestException(
+          'No se puede eliminar el pasajero porque tiene tickets asociados',
+        );
+      }
+
+      return tx.passenger.delete({
+        where: { id },
+      });
     });
   }
 }
