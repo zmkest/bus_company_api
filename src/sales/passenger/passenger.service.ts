@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreatePassengerDto } from './dto/create-passenger.dto.js';
+import { FindPassQueryDto } from './dto/find-pass-query.dto.js';
+import { Prisma } from '../../generated/prisma/client.js';
+import { paginate } from '../../common/interfaces/paginated.js';
 
 @Injectable()
 export class PassengerService {
@@ -17,5 +20,34 @@ export class PassengerService {
       update: {},
       create: dto,
     });
+  }
+
+  async findAll(query: FindPassQueryDto) {
+    const { limit, page, search, order, sortBy } = query;
+
+    const where: Prisma.PassengerWhereInput = {
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { document: { contains: search } },
+        ],
+      }),
+    };
+
+    const orderBy: Prisma.PassengerOrderByWithRelationInput[] = [
+      { [sortBy]: order },
+      { id: order },
+    ];
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.passenger.findMany({
+        where,
+        orderBy,
+        take: limit,
+        skip: (page - 1) * limit,
+      }),
+      this.prisma.passenger.count({ where }),
+    ]);
+    return paginate(items, total, page, limit);
   }
 }
