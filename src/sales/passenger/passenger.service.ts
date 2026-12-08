@@ -4,6 +4,7 @@ import { CreatePassengerDto } from './dto/create-passenger.dto.js';
 import { FindPassQueryDto } from './dto/find-pass-query.dto.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { paginate } from '../../common/interfaces/paginated.js';
+import { UpdatePassengerDto } from './dto/update-passenger.dto.js';
 
 @Injectable()
 export class PassengerService {
@@ -59,5 +60,13 @@ export class PassengerService {
     if (!pass) throw new NotFoundException(`El pasajero con el id #${id} no existe`);
 
     return pass;
+  }
+
+  async update(id: number, dto: UpdatePassengerDto) {
+    await this.findOne(id);
+    return this.prisma.passenger.update({
+      where: { id },
+      data: dto,
+    });
   }
 }
