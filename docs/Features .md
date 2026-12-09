@@ -153,7 +153,7 @@
   - [x] Update passenger by id — `ADMIN` `SELLER`
   - [x] Delete passenger by id (block if has tickets) — `ADMIN`
   - [x] Get passenger travel history (tickets) — `ADMIN` `SELLER`
-  - [ ] Get my profile and my tickets — `PASSENGER`
+  - [x] Get my profile and my tickets — `PASSENGER`
 
 - [ ] **Tickets**
   - [ ] Reserve seat (status `RESERVED`, set `expiresAt`; trip must be `SCHEDULED`) — `SELLER` `PASSENGER (own)`

@@ -7,6 +7,7 @@ import { paginate } from '../../common/interfaces/paginated.js';
 import { UpdatePassengerDto } from './dto/update-passenger.dto.js';
 import { tripInclude } from '../../operations/trips/trips.service.js';
 import { FindTripHistoryQueryDto } from '../../operations/crew/dto/find-trip-history-query.dto.js';
+import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
 
 @Injectable()
 export class PassengerService {
@@ -124,5 +125,32 @@ export class PassengerService {
     ]);
 
     return paginate(items, total, page, limit);
+  }
+
+  async myProfileAndTickets(id: number, query: FindTicketsQueryDto) {
+    const { limit, page, status, order, sortBy } = query;
+    const pass = await this.findOne(id);
+
+    const where: Prisma.TicketWhereInput = {
+      ...(status && { status }),
+      passengerId: id,
+    };
+
+    const orderBy: Prisma.TicketOrderByWithRelationInput[] = [{ [sortBy]: order }, { id: order }];
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.ticket.findMany({
+        where,
+        orderBy,
+        take: limit,
+        skip: (page - 1) * limit,
+      }),
+      this.prisma.ticket.count({ where }),
+    ]);
+
+    return {
+      profile: pass,
+      tickets: paginate(items, total, page, limit),
+    };
   }
 }

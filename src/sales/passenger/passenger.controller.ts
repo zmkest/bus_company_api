@@ -19,6 +19,8 @@ import { CreatePassengerDto } from './dto/create-passenger.dto.js';
 import { FindPassQueryDto } from './dto/find-pass-query.dto.js';
 import { UpdatePassengerDto } from './dto/update-passenger.dto.js';
 import { FindTripHistoryQueryDto } from '../../operations/crew/dto/find-trip-history-query.dto.js';
+import { CurrentUserId } from '../../common/decorators/current-user.decorator.js';
+import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
 
 @Controller('passenger')
 export class PassengerController {
@@ -36,6 +38,13 @@ export class PassengerController {
   @Get()
   findAll(@Query() query: FindPassQueryDto) {
     return this.passengerService.findAll(query);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.PASSENGER)
+  @Get('profile-tickets')
+  myProfileAndTickets(@CurrentUserId() id: number, @Query() query: FindTicketsQueryDto) {
+    return this.passengerService.myProfileAndTickets(id, query);
   }
 
   @UseGuards(AuthGuard, RoleGuard)
