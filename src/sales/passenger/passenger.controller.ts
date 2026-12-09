@@ -18,6 +18,9 @@ import { UserRole } from '../../generated/prisma/enums.js';
 import { CreatePassengerDto } from './dto/create-passenger.dto.js';
 import { FindPassQueryDto } from './dto/find-pass-query.dto.js';
 import { UpdatePassengerDto } from './dto/update-passenger.dto.js';
+import { FindTripHistoryQueryDto } from '../../operations/crew/dto/find-trip-history-query.dto.js';
+import { CurrentUserId } from '../../common/decorators/current-user.decorator.js';
+import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
 
 @Controller('passenger')
 export class PassengerController {
@@ -38,10 +41,24 @@ export class PassengerController {
   }
 
   @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.PASSENGER)
+  @Get('profile-tickets')
+  myProfileAndTickets(@CurrentUserId() id: number, @Query() query: FindTicketsQueryDto) {
+    return this.passengerService.myProfileAndTickets(id, query);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
   @Roles(UserRole.ADMIN, UserRole.SELLER)
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.passengerService.findOne(id);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER)
+  @Get(':id/trip-history')
+  findTripHistory(@Param('id', ParseIntPipe) id: number, @Query() query: FindTripHistoryQueryDto) {
+    return this.passengerService.findTripHistory(id, query);
   }
 
   @UseGuards(AuthGuard, RoleGuard)
