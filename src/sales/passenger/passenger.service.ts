@@ -2,9 +2,11 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreatePassengerDto } from './dto/create-passenger.dto.js';
 import { FindPassQueryDto } from './dto/find-pass-query.dto.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import { Prisma, TicketStatus, TripStatus } from '../../generated/prisma/client.js';
 import { paginate } from '../../common/interfaces/paginated.js';
 import { UpdatePassengerDto } from './dto/update-passenger.dto.js';
+import { tripInclude } from '../../operations/trips/trips.service.js';
+import { FindTripHistoryQueryDto } from '../../operations/crew/dto/find-trip-history-query.dto.js';
 
 @Injectable()
 export class PassengerService {
@@ -89,5 +91,38 @@ export class PassengerService {
         where: { id },
       });
     });
+  }
+
+  async findTripHistory(id: number, query: FindTripHistoryQueryDto) {
+    const { limit, page, status, order, sortBy } = query;
+
+    const where: Prisma.TripWhereInput = {
+      status: status
+        ? { equals: status }
+        : {
+            in: [TripStatus.IN_PROGRESS, TripStatus.COMPLETED, TripStatus.CANCELLED],
+          },
+      tickets: {
+        some: {
+          passengerId: id,
+          status: TicketStatus.BOARDED,
+        },
+      },
+    };
+
+    const orderBy: Prisma.TripOrderByWithRelationInput[] = [{ [sortBy]: order }, { id: order }];
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.trip.findMany({
+        where,
+        orderBy,
+        take: limit,
+        skip: (page - 1) * limit,
+        include: tripInclude,
+      }),
+      this.prisma.trip.count({ where }),
+    ]);
+
+    return paginate(items, total, page, limit);
   }
 }

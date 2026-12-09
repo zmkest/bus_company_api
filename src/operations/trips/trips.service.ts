@@ -104,7 +104,7 @@ export interface GenerateTripsResult {
   unassigned: GeneratedUnassigned[];
 }
 
-const tripInclude = {
+export const tripInclude = {
   route: { select: { id: true, origin: terminalSelect, destination: terminalSelect } },
   bus: { select: { id: true, plate: true, model: true } },
 } as const;
