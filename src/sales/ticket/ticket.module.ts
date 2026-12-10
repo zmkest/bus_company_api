@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { TicketService } from './ticket.service.js';
+import { TicketController } from './ticket.controller.js';
+import { UserService } from '../../identity/user/user.service.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { PassengerService } from '../passenger/passenger.service.js';
+
+@Module({
+  controllers: [TicketController],
+  providers: [TicketService, UserService, PrismaService, PassengerService],
+})
+export class TicketModule {}

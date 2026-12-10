@@ -1,0 +1,25 @@
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { TicketService } from './ticket.service.js';
+import { AuthGuard } from '../../identity/auth/common/guards/auth.guard.js';
+import { RoleGuard } from '../../common/guards/role.guard.js';
+import { Roles } from '../../common/decorators/roles-user.decorator.js';
+import { UserRole } from '../../generated/prisma/enums.js';
+import { ReserveSeatDto } from './dto/reserve-seat.dto.js';
+import { CurrentUserId } from '../../common/decorators/current-user.decorator.js';
+import { CurrentUserRole } from '../../common/decorators/current-user-role.decorator.js';
+
+@Controller('ticket')
+export class TicketController {
+  constructor(private readonly ticketService: TicketService) {}
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.SELLER, UserRole.PASSENGER)
+  @Post('reserve-seat')
+  reserveSeat(
+    @Body() dto: ReserveSeatDto,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    return this.ticketService.reserveSeat(dto, userId, role);
+  }
+}
