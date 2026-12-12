@@ -28,7 +28,7 @@ export class TicketService {
   async reserveSeat(dto: ReserveSeatDto, userId: number, role: UserRole) {
     const { seatId, tripId } = dto;
     const passenger = await this.resolvePassenger(dto, userId, role);
-    return this.prisma.$transaction(async (tx) => {
+    return this.seatTransaction(async (tx) => {
       const now = new Date();
       const trip = await this.lockTripAndAssertSeatFree(tx, tripId, seatId, now);
 
@@ -70,7 +70,7 @@ export class TicketService {
       name,
     });
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.seatTransaction(async (tx) => {
       const now = new Date();
       const trip = await this.lockTripAndAssertSeatFree(tx, tripId, seatId, now);
 
@@ -151,5 +151,17 @@ export class TicketService {
     });
 
     return trip;
+  }
+
+  // Transaccion para reservar/vender asientos y identificar duplicados
+  private async seatTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    try {
+      return await this.prisma.$transaction(work);
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException('El asiento ya esta ocupado');
+      }
+      throw e;
+    }
   }
 }

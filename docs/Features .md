@@ -158,7 +158,7 @@
 - [ ] **Tickets**
   - [x] Reserve seat (status `RESERVED`, set `expiresAt`; trip must be `SCHEDULED`) — `SELLER` `PASSENGER (own)`
   - [x] Sell ticket directly (counter: ticket `PAID` + payment `COMPLETED` in one transaction) — `ADMIN` `SELLER`
-  - [ ] Prevent double booking (no 2 active tickets for the same `tripId + seatId`, DB partial unique index) — `System`
+  - [x] Prevent double booking (no 2 active tickets for the same `tripId + seatId`, DB partial unique index) — `System`
   - [ ] Validate seat belongs to the trip's bus — `System`
   - [ ] Get tickets (paginated, filter by trip, passenger, status, date range) — `ADMIN` `SELLER`
   - [ ] Get ticket by id / by `code` — `ADMIN` `SELLER` `DRIVER` `PASSENGER (own)`
