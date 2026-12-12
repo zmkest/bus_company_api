@@ -7,6 +7,7 @@ import { UserRole } from '../../generated/prisma/enums.js';
 import { ReserveSeatDto } from './dto/reserve-seat.dto.js';
 import { CurrentUserId } from '../../common/decorators/current-user.decorator.js';
 import { CurrentUserRole } from '../../common/decorators/current-user-role.decorator.js';
+import { SellTicketDto } from './dto/sell-ticket.js';
 
 @Controller('ticket')
 export class TicketController {
@@ -21,5 +22,12 @@ export class TicketController {
     @CurrentUserRole() role: UserRole,
   ) {
     return this.ticketService.reserveSeat(dto, userId, role);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.SELLER, UserRole.ADMIN)
+  @Post('sell-ticket')
+  sellTicket(@Body() dto: SellTicketDto, @CurrentUserId() userId: number) {
+    return this.ticketService.sellTicket(dto, userId);
   }
 }
