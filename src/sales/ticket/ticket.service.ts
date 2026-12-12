@@ -6,8 +6,16 @@ import {
 } from '@nestjs/common';
 import { ReserveSeatDto } from './dto/reserve-seat.dto.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { TicketStatus, TripStatus, UserRole } from '../../generated/prisma/enums.js';
+import {
+  PaymentMethod,
+  PaymentStatus,
+  TicketStatus,
+  TripStatus,
+  UserRole,
+} from '../../generated/prisma/enums.js';
 import { PassengerService } from '../passenger/passenger.service.js';
+import { SellTicketDto } from './dto/sell-ticket.js';
+import { Prisma } from '../../generated/prisma/client.js';
 
 const RESERVATION_TTL_MS = 5 * 60 * 1000;
 @Injectable()
@@ -21,56 +29,8 @@ export class TicketService {
     const { seatId, tripId } = dto;
     const passenger = await this.resolvePassenger(dto, userId, role);
     return this.prisma.$transaction(async (tx) => {
-      // Bloqueo y validación del viaje
-      await tx.$queryRaw`SELECT id FROM "Trip" WHERE id = ${tripId} FOR UPDATE`;
-      const trip = await tx.trip.findUnique({ where: { id: tripId } });
-      if (!trip) throw new NotFoundException('Viaje no existe');
-      if (trip.status !== TripStatus.SCHEDULED) {
-        throw new ConflictException('El viaje se encuentra en curso o se ha cancelado');
-      }
-
-      // Validación del asiento
-      const seat = await tx.seat.findUnique({ where: { id: seatId } });
-      if (!seat) throw new NotFoundException('El asiento no existe');
-      if (!seat.isOperational) {
-        throw new ConflictException('El asiento no esta disponible para la venta');
-      }
-      if (seat.busId !== trip.busId) {
-        throw new ConflictException('El asiento no pertenece a este viaje');
-      }
-
-      // Disponibilidad del asiento en el viaje
       const now = new Date();
-      const taken = await tx.ticket.findFirst({
-        where: {
-          tripId,
-          seatId,
-          OR: [
-            {
-              status: {
-                in: [TicketStatus.PAID, TicketStatus.BOARDED],
-              },
-            },
-            {
-              status: TicketStatus.RESERVED,
-              OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-            },
-          ],
-        },
-        select: { id: true },
-      });
-      if (taken) throw new ConflictException('El asiento ya esta ocupado');
-
-      // Cancelación de ticket vencidos
-      await tx.ticket.updateMany({
-        where: {
-          tripId,
-          seatId,
-          status: TicketStatus.RESERVED,
-          expiresAt: { lte: now },
-        },
-        data: { status: TicketStatus.CANCELLED },
-      });
+      const trip = await this.lockTripAndAssertSeatFree(tx, tripId, seatId, now);
 
       // Reservar asiento
       return tx.ticket.create({
@@ -100,5 +60,96 @@ export class TicketService {
       document: dto.document,
       name: dto.name,
     });
+  }
+
+  async sellTicket(dto: SellTicketDto, userId: number) {
+    const { tripId, seatId, name, document, method, reference } = dto;
+
+    const passenger = await this.passengerService.findOrCreate({
+      document,
+      name,
+    });
+
+    return this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const trip = await this.lockTripAndAssertSeatFree(tx, tripId, seatId, now);
+
+      return tx.ticket.create({
+        data: {
+          tripId,
+          seatId,
+          passengerId: passenger.id,
+          soldById: userId,
+          price: trip.price,
+          status: TicketStatus.PAID,
+          expiresAt: null,
+          payments: {
+            create: {
+              amount: trip.price,
+              method,
+              status: PaymentStatus.COMPLETED,
+              // CASH no lleva comprobante; CARD/TRANSFER lo exigen
+              reference: method === PaymentMethod.CASH ? null : reference,
+            },
+          },
+        },
+        include: { payments: true },
+      });
+    });
+  }
+
+  async lockTripAndAssertSeatFree(
+    tx: Prisma.TransactionClient,
+    tripId: number,
+    seatId: number,
+    now: Date,
+  ) {
+    // Viaje: Bloqueo, de fila, existe y está programado
+    await tx.$queryRaw`SELECT id FROM "Trip" WHERE id = ${tripId} FOR UPDATE`;
+    const trip = await tx.trip.findUnique({ where: { id: tripId } });
+    if (!trip) throw new NotFoundException('Viaje no existe');
+    if (trip.status !== TripStatus.SCHEDULED) {
+      throw new ConflictException('El viaje se encuentra en curso o se ha cancelado');
+    }
+
+    // Asiento: existe, esta operativo y pertenece al bus del viaje
+    const seat = await tx.seat.findUnique({ where: { id: seatId } });
+    if (!seat) throw new NotFoundException('El asiento no existe');
+    if (!seat.isOperational) {
+      throw new ConflictException('El asiento no esta disponible para la venta');
+    }
+    if (seat.busId !== trip.busId) {
+      throw new ConflictException('El asiento no pertenece a este viaje');
+    }
+
+    // Esta ocupado? (PAID, BOARDED o RESERVED vigente)
+    const taken = await tx.ticket.findFirst({
+      where: {
+        tripId,
+        seatId,
+        OR: [
+          { status: { in: [TicketStatus.PAID, TicketStatus.BOARDED] } },
+          {
+            status: TicketStatus.RESERVED,
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          },
+        ],
+      },
+      select: { id: true },
+    });
+    if (taken) throw new ConflictException('El asiento ya esta ocupado');
+
+    // Cancelar reservas vencidas de este asiento
+    await tx.ticket.updateMany({
+      where: {
+        tripId,
+        seatId,
+        status: TicketStatus.RESERVED,
+        expiresAt: { lte: now },
+      },
+      data: { status: TicketStatus.CANCELLED },
+    });
+
+    return trip;
   }
 }
