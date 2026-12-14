@@ -7,6 +7,7 @@ import {
 import { ReserveSeatDto } from './dto/reserve-seat.dto.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
+  CrewPosition,
   PaymentMethod,
   PaymentStatus,
   TicketStatus,
@@ -16,6 +17,8 @@ import {
 import { PassengerService } from '../passenger/passenger.service.js';
 import { SellTicketDto } from './dto/sell-ticket.js';
 import { Prisma } from '../../generated/prisma/client.js';
+import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
+import { paginate } from '../../common/interfaces/paginated.js';
 
 const RESERVATION_TTL_MS = 5 * 60 * 1000;
 @Injectable()
@@ -151,6 +154,89 @@ export class TicketService {
     });
 
     return trip;
+  }
+
+  async findAll(query: FindTicketsQueryDto) {
+    const { page, limit, sortBy, order, tripId, passengerId, status, startDate, endDate } = query;
+
+    const where: Prisma.TicketWhereInput = {
+      tripId,
+      passengerId,
+      status,
+      createdAt: startDate || endDate ? { gte: startDate, lte: endDate } : undefined,
+    };
+
+    const orderBy: Prisma.TicketOrderByWithRelationInput[] = [
+      { [sortBy]: order } as Prisma.TicketOrderByWithRelationInput,
+      { id: order },
+    ];
+
+    const [total, items] = await this.prisma.$transaction([
+      this.prisma.ticket.count({ where }),
+      this.prisma.ticket.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          passenger: { select: { id: true, document: true, name: true } },
+          seat: true,
+          trip: true,
+        },
+      }),
+    ]);
+
+    return paginate(items, total, page, limit);
+  }
+
+  findById(id: number, userId: number, role: UserRole) {
+    return this.findOneOrFail({ id }, { id: userId, role });
+  }
+
+  findByCode(code: string, userId: number, role: UserRole) {
+    return this.findOneOrFail({ code }, { id: userId, role });
+  }
+
+  private async findOneOrFail(
+    where: Prisma.TicketWhereInput,
+    user: {
+      id: number;
+      role: UserRole;
+    },
+  ) {
+    const ticket = await this.prisma.ticket.findFirst({
+      where: { ...where, ...this.ticketScope(user) },
+      include: {
+        passenger: { select: { id: true, document: true, name: true } },
+        seat: true,
+        trip: true,
+        payments: user.role !== UserRole.DRIVER,
+      },
+    });
+
+    if (!ticket) throw new NotFoundException('Ticket no encontrado');
+    return ticket;
+  }
+
+  private ticketScope(user: { id: number; role: UserRole }): Prisma.TicketWhereInput {
+    switch (user.role) {
+      case UserRole.PASSENGER:
+        return { passenger: { userId: user.id } };
+      case UserRole.DRIVER:
+        return {
+          trip: {
+            crew: {
+              some: { crewMember: { userId: user.id, position: CrewPosition.DRIVER } },
+            },
+          },
+        };
+
+      case UserRole.ADMIN:
+      case UserRole.SELLER:
+        return {};
+      default:
+        throw new ForbiddenException('No tienes acceso a este recurso');
+    }
   }
 
   // Transaccion para reservar/vender asientos y identificar duplicados
