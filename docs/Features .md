@@ -145,7 +145,7 @@
     - [x] Get crew of a trip — `ADMIN` `OPERATOR` `DRIVER (own)`
     - [x] Get trip history by crew member — `ADMIN` `OPERATOR`
 
-- [ ] **Passengers**
+- [x] **Passengers**
   - [x] Create passenger (document, name, email, phone) — `ADMIN` `SELLER`
   - [x] Find or create passenger by document (used on ticket sale) — `System`
   - [x] Get passengers (paginated, filter by name / document) — `ADMIN` `SELLER`
@@ -159,8 +159,8 @@
   - [x] Reserve seat (status `RESERVED`, set `expiresAt`; trip must be `SCHEDULED`) — `SELLER` `PASSENGER (own)`
   - [x] Sell ticket directly (counter: ticket `PAID` + payment `COMPLETED` in one transaction) — `ADMIN` `SELLER`
   - [x] Prevent double booking (no 2 active tickets for the same `tripId + seatId`, DB partial unique index) — `System`
-  - [ ] Validate seat belongs to the trip's bus — `System`
-  - [ ] Get tickets (paginated, filter by trip, passenger, status, date range) — `ADMIN` `SELLER`
+  - [x] Validate seat belongs to the trip's bus — `System`
+  - [x] Get tickets (paginated, filter by trip, passenger, status, date range) — `ADMIN` `SELLER`
   - [ ] Get ticket by id / by `code` — `ADMIN` `SELLER` `DRIVER` `PASSENGER (own)`
   - [ ] Pay reserved ticket (`RESERVED` → `PAID`) — `SELLER` `PASSENGER (own)`
   - [ ] Expire unpaid reservations (scheduled job, `RESERVED` → `CANCELLED` when `expiresAt` passes) — `System`
