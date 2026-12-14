@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { TicketService } from './ticket.service.js';
 import { AuthGuard } from '../../identity/auth/common/guards/auth.guard.js';
 import { RoleGuard } from '../../common/guards/role.guard.js';
@@ -37,5 +47,27 @@ export class TicketController {
   @Get()
   findAll(@Query() query: FindTicketsQueryDto) {
     return this.ticketService.findAll(query);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER, UserRole.DRIVER, UserRole.PASSENGER)
+  @Get('code/:code')
+  findByCode(
+    @Param('code', ParseUUIDPipe) code: string,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    return this.ticketService.findByCode(code, userId, role);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER, UserRole.DRIVER, UserRole.PASSENGER)
+  @Get(':id')
+  findById(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    return this.ticketService.findById(id, userId, role);
   }
 }

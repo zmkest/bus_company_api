@@ -161,7 +161,7 @@
   - [x] Prevent double booking (no 2 active tickets for the same `tripId + seatId`, DB partial unique index) — `System`
   - [x] Validate seat belongs to the trip's bus — `System`
   - [x] Get tickets (paginated, filter by trip, passenger, status, date range) — `ADMIN` `SELLER`
-  - [ ] Get ticket by id / by `code` — `ADMIN` `SELLER` `DRIVER` `PASSENGER (own)`
+  - [x] Get ticket by id / by `code` — `ADMIN` `SELLER` `DRIVER` `PASSENGER (own)`
   - [ ] Pay reserved ticket (`RESERVED` → `PAID`) — `SELLER` `PASSENGER (own)`
   - [ ] Expire unpaid reservations (scheduled job, `RESERVED` → `CANCELLED` when `expiresAt` passes) — `System`
   - [ ] Cancel ticket (free the seat, refund if paid, per cancellation policy) — `ADMIN` `SELLER` `PASSENGER (own)`
