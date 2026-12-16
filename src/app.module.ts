@@ -12,6 +12,7 @@ import { NetworkModule } from './network/network.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { OperationsModule } from './operations/operations.module.js';
 import { SalesModule } from './sales/sales.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { SalesModule } from './sales/sales.module.js';
     SeedModule,
     OperationsModule,
     SalesModule,
+    ScheduleModule.forRoot(),
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
