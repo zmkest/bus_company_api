@@ -163,7 +163,7 @@
   - [x] Get tickets (paginated, filter by trip, passenger, status, date range) — `ADMIN` `SELLER`
   - [x] Get ticket by id / by `code` — `ADMIN` `SELLER` `DRIVER` `PASSENGER (own)`
   - [ ] Pay reserved ticket (`RESERVED` → `PAID`) — `SELLER` `PASSENGER (own)`
-  - [ ] Expire unpaid reservations (scheduled job, `RESERVED` → `CANCELLED` when `expiresAt` passes) — `System`
+  - [x] Expire unpaid reservations (scheduled job, `RESERVED` → `CANCELLED` when `expiresAt` passes) — `System`
   - [ ] Cancel ticket (free the seat, refund if paid, per cancellation policy) — `ADMIN` `SELLER` `PASSENGER (own)`
   - [ ] Change seat or trip on a ticket (only if `RESERVED` / `PAID`) — `ADMIN` `SELLER`
   - [ ] Board passenger (validate `code`, `PAID` → `BOARDED`, only if trip is `IN_PROGRESS` or about to depart) — `ADMIN` `OPERATOR` `DRIVER (own)`
