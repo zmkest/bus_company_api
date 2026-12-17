@@ -2,12 +2,14 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { TicketService } from './ticket.service.js';
@@ -72,6 +74,22 @@ export class TicketController {
     @CurrentUserRole() role: UserRole,
   ) {
     return this.ticketService.findById(id, userId, role);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER, UserRole.PASSENGER)
+  @Header('Cache-Control', 'private, no-store')
+  @Get(':id/pdf')
+  async pdf(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    const { buffer, filename } = await this.ticketService.generatePdf(id, { id: userId, role });
+    return new StreamableFile(buffer, {
+      type: 'application/pdf',
+      disposition: `inline; filename="${filename}"`,
+    });
   }
 
   @UseGuards(AuthGuard, RoleGuard)

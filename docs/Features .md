@@ -167,7 +167,7 @@
   - [ ] Cancel ticket (free the seat, refund if paid, per cancellation policy) — `ADMIN` `SELLER` `PASSENGER (own)`
   - [x] Change seat or trip on a ticket (only if `RESERVED` / `PAID`) — `ADMIN` `SELLER`
   - [x] Board passenger (validate `code`, `PAID` → `BOARDED`, only if trip is `IN_PROGRESS` or about to depart) — `ADMIN` `OPERATOR` `DRIVER (own)`
-  - [ ] Generate ticket PDF with QR code (from `code`) — `ADMIN` `SELLER` `PASSENGER (own)`
+  - [x] Generate ticket PDF with QR code (from `code`) — `ADMIN` `SELLER` `PASSENGER (own)`
   - [ ] Send ticket by email — `ADMIN` `SELLER` `PASSENGER (own)`
   - [ ] Count tickets by status — `ADMIN`
   - [ ] Get tickets sold by seller (`soldById`) — `ADMIN` `SELLER (own)`
