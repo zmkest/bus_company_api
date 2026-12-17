@@ -21,6 +21,7 @@ import { CurrentUserRole } from '../../common/decorators/current-user-role.decor
 import { SellTicketDto } from './dto/sell-ticket.js';
 import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
 import { ReassignTicketDto } from './dto/reassign-ticket.dto.js';
+import { BoardPassengerDto } from './dto/board-passenger.dto.js';
 
 @Controller('ticket')
 export class TicketController {
@@ -83,5 +84,16 @@ export class TicketController {
     @CurrentUserRole() role: UserRole,
   ) {
     return this.ticketService.reassignTicket(id, dto, { id: userId, role });
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.OPERATOR, UserRole.DRIVER)
+  @Post('board')
+  board(
+    @Body() dto: BoardPassengerDto,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    return this.ticketService.boardPassenger(dto, { id: userId, role });
   }
 }
