@@ -22,6 +22,7 @@ import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
 import { paginate } from '../../common/interfaces/paginated.js';
 import { ReassignTicketDto } from './dto/reassign-ticket.dto.js';
 import { BoardPassengerDto } from './dto/board-passenger.dto.js';
+import { TicketPdfService } from './ticket-pdf.service.js';
 
 const RESERVATION_TTL_MS = 5 * 60 * 1000;
 const BOARDING_WINDOW_MS = 60 * 60 * 1000;
@@ -30,6 +31,7 @@ export class TicketService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passengerService: PassengerService,
+    private readonly ticketPdfService: TicketPdfService,
   ) {}
 
   async reserveSeat(dto: ReserveSeatDto, userId: number, role: UserRole) {
@@ -304,6 +306,25 @@ export class TicketService {
       seat: ticket.seat,
       passenger: ticket.passenger,
     };
+  }
+
+  async generatePdf(id: number, user: { id: number; role: UserRole }) {
+    const ticket = await this.findOneOrFail({ id }, user);
+
+    if (ticket.status !== TicketStatus.PAID && ticket.status !== TicketStatus.BOARDED) {
+      throw new ConflictException('Solo se emite PDF de tickets pagados');
+    }
+
+    const buffer = await this.ticketPdfService.render({
+      code: ticket.code,
+      passengerName: ticket.passenger.name,
+      passengerDocument: ticket.passenger.document,
+      seat: String(ticket.seat.number),
+      departureAt: ticket.trip.actualDeparture ?? ticket.trip.scheduledDeparture,
+      price: ticket.price.toFixed(2),
+    });
+
+    return { buffer, filename: `ticket-${ticket.code.slice(0, 8)}.pdf` };
   }
 
   private isBoardingOpen(trip: { status: TripStatus; departureAt: Date }) {
