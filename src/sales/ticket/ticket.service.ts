@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -19,6 +20,7 @@ import { SellTicketDto } from './dto/sell-ticket.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
 import { paginate } from '../../common/interfaces/paginated.js';
+import { ReassignTicketDto } from './dto/reassign-ticket.dto.js';
 
 const RESERVATION_TTL_MS = 5 * 60 * 1000;
 @Injectable()
@@ -195,6 +197,67 @@ export class TicketService {
 
   findByCode(code: string, userId: number, role: UserRole) {
     return this.findOneOrFail({ code }, { id: userId, role });
+  }
+
+  async reassignTicket(id: number, dto: ReassignTicketDto, user: { id: number; role: UserRole }) {
+    return this.seatTransaction(async (tx) => {
+      const now = new Date();
+      const scope = this.ticketScope(user);
+
+      const current = await tx.ticket.findFirst({
+        where: { id, ...scope },
+        select: { tripId: true, seatId: true },
+      });
+      if (!current) throw new NotFoundException('Ticket no encontrado');
+
+      const seatId = dto.seatId;
+      const tripId = dto.tripId ?? current.tripId;
+
+      if (tripId === current.tripId && seatId === current.seatId) {
+        throw new BadRequestException('El ticket ya tiene ese viaje y asiento');
+      }
+
+      const newTrip = await this.lockTripAndAssertSeatFree(tx, tripId, seatId, now);
+      await tx.$queryRaw`SELECT id FROM "Ticket" WHERE id = ${id} FOR UPDATE`;
+
+      const ticket = await tx.ticket.findFirst({
+        where: { id, ...scope },
+        include: { trip: { select: { status: true } } },
+      });
+      if (!ticket) throw new NotFoundException('Ticket no encontrado');
+
+      // Lo leido antes de bloquear pudo cambiar: si es asi, se reintenta
+      if (ticket.tripId !== current.tripId || ticket.seatId !== current.seatId) {
+        throw new ConflictException('El ticket fue modificado, intenta de nuevo');
+      }
+      if (ticket.status !== TicketStatus.RESERVED && ticket.status !== TicketStatus.PAID) {
+        throw new ConflictException(`No se puede modificar un ticket en estado ${ticket.status}`);
+      }
+      if (ticket.status === TicketStatus.RESERVED && ticket.expiresAt && ticket.expiresAt <= now) {
+        throw new ConflictException('La reserva ya vencio');
+      }
+      if (ticket.trip.status !== TripStatus.SCHEDULED) {
+        throw new ConflictException('El viaje original ya no esta programado');
+      }
+
+      let price = ticket.price;
+      if (tripId !== ticket.tripId) {
+        // Un ticket pagado solo se mueve a un viaje del mismo precio:
+        // la diferencia exigiria cobrar o devolver dinero
+        if (ticket.status === TicketStatus.PAID && !newTrip.price.equals(ticket.price)) {
+          throw new ConflictException(
+            'El nuevo viaje tiene otro precio; cancela el ticket y vende uno nuevo',
+          );
+        }
+        price = newTrip.price;
+      }
+
+      return tx.ticket.update({
+        where: { id },
+        data: { tripId, seatId, price },
+        include: { seat: true, trip: true },
+      });
+    });
   }
 
   private async findOneOrFail(

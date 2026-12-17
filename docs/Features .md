@@ -165,7 +165,7 @@
   - [ ] Pay reserved ticket (`RESERVED` → `PAID`) — `SELLER` `PASSENGER (own)`
   - [x] Expire unpaid reservations (scheduled job, `RESERVED` → `CANCELLED` when `expiresAt` passes) — `System`
   - [ ] Cancel ticket (free the seat, refund if paid, per cancellation policy) — `ADMIN` `SELLER` `PASSENGER (own)`
-  - [ ] Change seat or trip on a ticket (only if `RESERVED` / `PAID`) — `ADMIN` `SELLER`
+  - [x] Change seat or trip on a ticket (only if `RESERVED` / `PAID`) — `ADMIN` `SELLER`
   - [ ] Board passenger (validate `code`, `PAID` → `BOARDED`, only if trip is `IN_PROGRESS` or about to depart) — `ADMIN` `OPERATOR` `DRIVER (own)`
   - [ ] Generate ticket PDF with QR code (from `code`) — `ADMIN` `SELLER` `PASSENGER (own)`
   - [ ] Send ticket by email — `ADMIN` `SELLER` `PASSENGER (own)`
