@@ -5,6 +5,7 @@ import {
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -19,6 +20,7 @@ import { CurrentUserId } from '../../common/decorators/current-user.decorator.js
 import { CurrentUserRole } from '../../common/decorators/current-user-role.decorator.js';
 import { SellTicketDto } from './dto/sell-ticket.js';
 import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
+import { ReassignTicketDto } from './dto/reassign-ticket.dto.js';
 
 @Controller('ticket')
 export class TicketController {
@@ -69,5 +71,17 @@ export class TicketController {
     @CurrentUserRole() role: UserRole,
   ) {
     return this.ticketService.findById(id, userId, role);
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER)
+  @Patch(':id/reassign')
+  reassign(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ReassignTicketDto,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    return this.ticketService.reassignTicket(id, dto, { id: userId, role });
   }
 }
