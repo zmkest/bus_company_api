@@ -21,8 +21,10 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
 import { paginate } from '../../common/interfaces/paginated.js';
 import { ReassignTicketDto } from './dto/reassign-ticket.dto.js';
+import { BoardPassengerDto } from './dto/board-passenger.dto.js';
 
 const RESERVATION_TTL_MS = 5 * 60 * 1000;
+const BOARDING_WINDOW_MS = 60 * 60 * 1000;
 @Injectable()
 export class TicketService {
   constructor(
@@ -260,6 +262,58 @@ export class TicketService {
     });
   }
 
+  async boardPassenger(dto: BoardPassengerDto, user: { id: number; role: UserRole }) {
+    const { code, tripId } = dto;
+
+    const ticket = await this.prisma.ticket.findFirst({
+      where: { code, ...this.ticketScope(user) },
+      include: {
+        trip: { select: { status: true, departureAt: true } },
+        seat: true,
+        passenger: { select: { name: true, document: true } },
+      },
+    });
+    if (!ticket) throw new NotFoundException('Ticket no encontrado');
+
+    if (ticket.tripId !== tripId) {
+      throw new ConflictException('El ticket pertenece a otro viaje');
+    }
+    if (ticket.status === TicketStatus.BOARDED) {
+      throw new ConflictException('El pasajero ya abordo');
+    }
+    if (ticket.status !== TicketStatus.PAID) {
+      throw new ConflictException(`El ticket no esta pagado (estado: ${ticket.status})`);
+    }
+    if (!this.isBoardingOpen(ticket.trip)) {
+      throw new ConflictException('El abordaje de este viaje aun no esta habilitado');
+    }
+
+    // Transicion atomica: solo una peticion puede pasar de PAID a BOARDED
+    const { count } = await this.prisma.ticket.updateMany({
+      where: { id: ticket.id, status: TicketStatus.PAID },
+      data: { status: TicketStatus.BOARDED },
+    });
+    if (count === 0) {
+      throw new ConflictException('El pasajero ya abordo o el ticket cambio de estado');
+    }
+
+    return {
+      id: ticket.id,
+      code: ticket.code,
+      status: TicketStatus.BOARDED,
+      seat: ticket.seat,
+      passenger: ticket.passenger,
+    };
+  }
+
+  private isBoardingOpen(trip: { status: TripStatus; departureAt: Date }) {
+    if (trip.status === TripStatus.IN_PROGRESS) return true;
+    return (
+      trip.status === TripStatus.SCHEDULED &&
+      trip.departureAt.getTime() - Date.now() <= BOARDING_WINDOW_MS
+    );
+  }
+
   private async findOneOrFail(
     where: Prisma.TicketWhereInput,
     user: {
@@ -296,6 +350,7 @@ export class TicketService {
 
       case UserRole.ADMIN:
       case UserRole.SELLER:
+      case UserRole.OPERATOR:
         return {};
       default:
         throw new ForbiddenException('No tienes acceso a este recurso');
