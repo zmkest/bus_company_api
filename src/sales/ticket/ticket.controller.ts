@@ -57,6 +57,13 @@ export class TicketController {
   }
 
   @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('count-status')
+  countTicketByStatus() {
+    return this.ticketService.countTicketByStatus();
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
   @Roles(UserRole.ADMIN, UserRole.SELLER, UserRole.DRIVER, UserRole.PASSENGER)
   @Get('code/:code')
   findByCode(

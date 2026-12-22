@@ -277,6 +277,26 @@ export class TicketService {
     });
   }
 
+  async countTicketByStatus() {
+    const [total, grouped] = await this.prisma.$transaction([
+      this.prisma.ticket.count(),
+      this.prisma.ticket.groupBy({
+        by: ['status'],
+        _count: {
+          status: true,
+        },
+      }),
+    ]);
+
+    return {
+      total,
+      status: Object.values(TicketStatus).map((status) => ({
+        status,
+        cant: grouped.find((item) => item.status === status)?._count.status ?? 0,
+      })),
+    };
+  }
+
   async boardPassenger(dto: BoardPassengerDto, user: AuthUser) {
     const { code, tripId } = dto;
 

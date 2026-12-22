@@ -169,7 +169,7 @@
   - [x] Board passenger (validate `code`, `PAID` → `BOARDED`, only if trip is `IN_PROGRESS` or about to depart) — `ADMIN` `OPERATOR` `DRIVER (own)`
   - [x] Generate ticket PDF with QR code (from `code`) — `ADMIN` `SELLER` `PASSENGER (own)`
   - [x] Send ticket by email — `ADMIN` `SELLER` `PASSENGER (own)`
-  - [ ] Count tickets by status — `ADMIN`
+  - [x] Count tickets by status — `ADMIN`
   - [ ] Get tickets sold by seller (`soldById`) — `ADMIN` `SELLER (own)`
 
 - [ ] **Payments**
