@@ -3,7 +3,9 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ReserveSeatDto } from './dto/reserve-seat.dto.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -23,15 +25,26 @@ import { paginate } from '../../common/interfaces/paginated.js';
 import { ReassignTicketDto } from './dto/reassign-ticket.dto.js';
 import { BoardPassengerDto } from './dto/board-passenger.dto.js';
 import { TicketPdfService } from './ticket-pdf.service.js';
+import { MailService } from '../../shared/services/mail.service.js';
+import { SendTicketByEmailDto } from './dto/send-ticket-by-email.dto.js';
+import { envs } from '../../config/envs.js';
+import { formatTime } from '../../common/utils/date.utils.js';
+import { AuthUser } from '../../common/interfaces/auth.interface.js';
 
 const RESERVATION_TTL_MS = 5 * 60 * 1000;
 const BOARDING_WINDOW_MS = 60 * 60 * 1000;
+
+const placeLabel = (t: { name: string; city: { name: string } }) => `${t.name} (${t.city.name})`;
+
 @Injectable()
 export class TicketService {
+  private readonly logger = new Logger(TicketService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly passengerService: PassengerService,
     private readonly ticketPdfService: TicketPdfService,
+    private readonly mailService: MailService,
   ) {}
 
   async reserveSeat(dto: ReserveSeatDto, userId: number, role: UserRole) {
@@ -203,7 +216,7 @@ export class TicketService {
     return this.findOneOrFail({ code }, { id: userId, role });
   }
 
-  async reassignTicket(id: number, dto: ReassignTicketDto, user: { id: number; role: UserRole }) {
+  async reassignTicket(id: number, dto: ReassignTicketDto, user: AuthUser) {
     return this.seatTransaction(async (tx) => {
       const now = new Date();
       const scope = this.ticketScope(user);
@@ -264,7 +277,7 @@ export class TicketService {
     });
   }
 
-  async boardPassenger(dto: BoardPassengerDto, user: { id: number; role: UserRole }) {
+  async boardPassenger(dto: BoardPassengerDto, user: AuthUser) {
     const { code, tripId } = dto;
 
     const ticket = await this.prisma.ticket.findFirst({
@@ -308,7 +321,7 @@ export class TicketService {
     };
   }
 
-  async generatePdf(id: number, user: { id: number; role: UserRole }) {
+  async generatePdf(id: number, user: AuthUser) {
     const ticket = await this.findOneOrFail({ id }, user);
 
     if (ticket.status !== TicketStatus.PAID && ticket.status !== TicketStatus.BOARDED) {
@@ -325,6 +338,107 @@ export class TicketService {
     });
 
     return { buffer, filename: `ticket-${ticket.code.slice(0, 8)}.pdf` };
+  }
+
+  async sendTicketByEmail(id: number, dto: SendTicketByEmailDto, user: AuthUser) {
+    const ticket = await this.prisma.ticket.findFirst({
+      where: { id, ...this.ticketScope(user) },
+      include: {
+        trip: {
+          select: {
+            scheduledDeparture: true,
+            estimatedArrival: true,
+            bus: {
+              select: {
+                plate: true,
+                model: true,
+              },
+            },
+            route: {
+              select: {
+                destination: {
+                  select: {
+                    name: true,
+                    city: true,
+                  },
+                },
+                origin: {
+                  select: {
+                    name: true,
+                    city: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        seat: { select: { number: true } },
+        passenger: { select: { name: true, document: true } },
+      },
+    });
+    if (!ticket) throw new NotFoundException('Ticket no encontrado');
+
+    if (ticket.status !== TicketStatus.PAID && ticket.status !== TicketStatus.BOARDED) {
+      throw new ConflictException('Solo se envian tickets pagados');
+    }
+
+    const to = await this.resolveRecipient(dto, user);
+    const { scheduledDeparture, estimatedArrival, route } = ticket.trip;
+
+    const html = this.mailService.templateHtmlTicket(
+      {
+        passenger: ticket.passenger.name,
+        busCompany: envs.company_name,
+        departureDate: scheduledDeparture,
+        departureTime: formatTime(scheduledDeparture),
+        arrivalTime: formatTime(estimatedArrival),
+        origin: placeLabel(route.origin),
+        destination: placeLabel(route.destination),
+        price: Number(ticket.price),
+        seat: String(ticket.seat.number),
+        ticketCode: ticket.code,
+      },
+      ticket.createdAt,
+    );
+
+    const pdf = await this.ticketPdfService.render({
+      code: ticket.code,
+      passengerName: ticket.passenger.name,
+      passengerDocument: ticket.passenger.document,
+      seat: String(ticket.seat.number),
+      departureAt: scheduledDeparture,
+      price: ticket.price.toFixed(2),
+    });
+
+    try {
+      await this.mailService.send(`Confirmacion de compra - ${envs.company_name}`, [to], html, [
+        { content: pdf, filename: `ticket-${ticket.code.slice(0, 8)}.pdf` },
+      ]);
+    } catch (error) {
+      this.logger.error(
+        `Fallo al enviar el ticket ${ticket.id}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new ServiceUnavailableException('No se pudo enviar el correo, intenta de nuevo');
+    }
+
+    return { sent: true };
+  }
+
+  private async resolveRecipient(dto: SendTicketByEmailDto, user: AuthUser) {
+    if (user.role === UserRole.PASSENGER) {
+      const account = await this.prisma.user.findUnique({
+        where: { id: user.id },
+        select: { email: true },
+      });
+      if (!account) throw new ForbiddenException();
+      return account.email;
+    }
+
+    if (!dto.email) {
+      throw new BadRequestException('El correo de destino es obligatorio');
+    }
+    return dto.email;
   }
 
   private isBoardingOpen(trip: { status: TripStatus; departureAt: Date }) {
@@ -356,7 +470,7 @@ export class TicketService {
     return ticket;
   }
 
-  private ticketScope(user: { id: number; role: UserRole }): Prisma.TicketWhereInput {
+  private ticketScope(user: AuthUser): Prisma.TicketWhereInput {
     switch (user.role) {
       case UserRole.PASSENGER:
         return { passenger: { userId: user.id } };
