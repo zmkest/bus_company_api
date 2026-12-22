@@ -20,6 +20,7 @@ interface EnvVars {
   RESEND_EMAIL: string;
   APP_TIMEZONE: string;
   TURNAROUND_MINUTES: number;
+  COMPANY_NAME: string;
 }
 
 const envsSchema = joi
@@ -46,6 +47,7 @@ const envsSchema = joi
         IANAZone.isValidZone(value) ? value : helpers.error('any.invalid'),
       ),
     TURNAROUND_MINUTES: joi.number().integer().min(0).default(30),
+    COMPANY_NAME: joi.string().required(),
   })
   .unknown(true);
 
@@ -75,4 +77,5 @@ export const envs = {
   resend_email: envVars.RESEND_EMAIL,
   app_timezone: envVars.APP_TIMEZONE,
   turnaround_minutes: envVars.TURNAROUND_MINUTES,
+  company_name: envVars.COMPANY_NAME,
 };

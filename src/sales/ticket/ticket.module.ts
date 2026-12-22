@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { PassengerService } from '../passenger/passenger.service.js';
 import { TicketExpirationService } from './ticket-expiration.service.js';
 import { TicketPdfService } from './ticket-pdf.service.js';
+import { MailService } from '../../shared/services/mail.service.js';
 
 @Module({
   controllers: [TicketController],
@@ -16,6 +17,7 @@ import { TicketPdfService } from './ticket-pdf.service.js';
     PassengerService,
     TicketExpirationService,
     TicketPdfService,
+    MailService,
   ],
 })
 export class TicketModule {}

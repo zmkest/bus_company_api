@@ -24,6 +24,8 @@ import { SellTicketDto } from './dto/sell-ticket.js';
 import { FindTicketsQueryDto } from './dto/find-tickets-query.dto.js';
 import { ReassignTicketDto } from './dto/reassign-ticket.dto.js';
 import { BoardPassengerDto } from './dto/board-passenger.dto.js';
+import { SendTicketByEmailDto } from './dto/send-ticket-by-email.dto.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('ticket')
 export class TicketController {
@@ -113,5 +115,18 @@ export class TicketController {
     @CurrentUserRole() role: UserRole,
   ) {
     return this.ticketService.boardPassenger(dto, { id: userId, role });
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER, UserRole.PASSENGER)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post(':id/send-email')
+  sendTicketByEmail(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: SendTicketByEmailDto,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    return this.ticketService.sendTicketByEmail(id, dto, { id: userId, role });
   }
 }

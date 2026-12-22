@@ -17,6 +17,9 @@ env:
   FRONTEND_URL: http://localhost:4200
   RESEND_API_KEY: sdetjesrjsyrktutuot
   RESEND_EMAIL: 'mail@gmail.com'
+  APP_TIMEZONE: America/Guayaquil
+  TURNAROUND_MINUTES: 30
+  COMPANY_NAME: 'Bus Company'
 
 jobs:
   quality:
@@ -80,7 +83,7 @@ jobs:
       - name: Create .env.test # <- aquí
         run: |
           cat > .env.test <<EOF
-          PORT: 3000
+          PORT=3000
           DATABASE_URL=postgresql://user:pass@localhost:5432/db_test
           JWT_SECRET=jwt_secret_ci
           JWT_REFRESH_SECRET=jwt_resfresh_secret_ci
@@ -94,6 +97,9 @@ jobs:
           JWT_PWD_RESET_AUDIENCE=pwd-reset_ci
           FRONTEND_URL=http://localhost:4200
           RESEND_API_KEY=sdetjesrjsyrktutuot
-          RESEND_EMAIL="mail@gmail.com"
+          RESEND_EMAIL="mail@gmail.com"          
+          APP_TIMEZONE=America/Guayaquil
+          TURNAROUND_MINUTES=30
+          COMPANY_NAME=Bus Company
           EOF
       - run: pnpm test:e2e
