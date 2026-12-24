@@ -170,7 +170,7 @@
   - [x] Generate ticket PDF with QR code (from `code`) — `ADMIN` `SELLER` `PASSENGER (own)`
   - [x] Send ticket by email — `ADMIN` `SELLER` `PASSENGER (own)`
   - [x] Count tickets by status — `ADMIN`
-  - [ ] Get tickets sold by seller (`soldById`) — `ADMIN` `SELLER (own)`
+  - [x] Get tickets sold by seller (`soldById`) — `ADMIN` `SELLER (own)`
 
 - [ ] **Payments**
   - [ ] Register payment for ticket (method `CASH`, `CARD`, `TRANSFER`) — `SELLER` `PASSENGER (own)`
