@@ -175,14 +175,19 @@ export class TicketService {
     return trip;
   }
 
-  async findAll(query: FindTicketsQueryDto) {
+  async findAll(query: FindTicketsQueryDto, scope: Prisma.TicketWhereInput = {}) {
     const { page, limit, sortBy, order, tripId, passengerId, status, startDate, endDate } = query;
 
     const where: Prisma.TicketWhereInput = {
-      tripId,
-      passengerId,
-      status,
-      createdAt: startDate || endDate ? { gte: startDate, lte: endDate } : undefined,
+      AND: [
+        {
+          tripId,
+          passengerId,
+          status,
+          createdAt: startDate || endDate ? { gte: startDate, lte: endDate } : undefined,
+        },
+        scope,
+      ],
     };
 
     const orderBy: Prisma.TicketOrderByWithRelationInput[] = [
@@ -445,6 +450,12 @@ export class TicketService {
     return { sent: true };
   }
 
+  findSoldBy(sellerId: number, query: FindTicketsQueryDto, user: AuthUser) {
+    if (user.role !== UserRole.ADMIN && user.id !== sellerId) {
+      throw new ForbiddenException('Solo puedes consultar tus propias ventas');
+    }
+    return this.findAll(query, { soldById: sellerId });
+  }
   private async resolveRecipient(dto: SendTicketByEmailDto, user: AuthUser) {
     if (user.role === UserRole.PASSENGER) {
       const account = await this.prisma.user.findUnique({

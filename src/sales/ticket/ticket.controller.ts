@@ -75,6 +75,18 @@ export class TicketController {
   }
 
   @UseGuards(AuthGuard, RoleGuard)
+  @Roles(UserRole.ADMIN, UserRole.SELLER)
+  @Get('sold-by/:sellerId')
+  findSoldBy(
+    @Param('sellerId', ParseIntPipe) sellerId: number,
+    @Query() query: FindTicketsQueryDto,
+    @CurrentUserId() userId: number,
+    @CurrentUserRole() role: UserRole,
+  ) {
+    return this.ticketService.findSoldBy(sellerId, query, { id: userId, role });
+  }
+
+  @UseGuards(AuthGuard, RoleGuard)
   @Roles(UserRole.ADMIN, UserRole.SELLER, UserRole.DRIVER, UserRole.PASSENGER)
   @Get(':id')
   findById(
